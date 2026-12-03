@@ -17,7 +17,11 @@ class MatchMercadonaProductsUseCase @Inject constructor(
         val conversion = UnitConversionHelper.convert(item.totalQuantity, item.ingredient.unit)
             ?: return PriceMatchResult.NoMatch(item)
 
+        val bulkUnit = conversion.bulkUnit
+        // Drop products measured in a different physical dimension (litres vs kilos):
+        // their prices can't be compared. "ud" stays allowed as a last-resort fallback.
         val candidates = mercadonaRepository.searchProducts(item.ingredient.name, hitsPerPage = 8)
+            .filterNot { dimensionsConflict(bulkUnit, it.priceInstructions.sizeFormat) }
         if (candidates.isEmpty()) return PriceMatchResult.NoMatch(item)
 
         // Score each candidate:
@@ -25,7 +29,6 @@ class MatchMercadonaProductsUseCase @Inject constructor(
         //   secondary → waste in units (less = better)
         //   tertiary  → name distance from ingredient (0 = exact, 1 = many extra words)
         val required = conversion.valueInBulkUnit
-        val bulkUnit = conversion.bulkUnit
 
         // Discard candidates with zero name relevance (e.g. "espinas" for "espinacas")
         val relevant = candidates.filter { dto ->
@@ -109,6 +112,17 @@ class MatchMercadonaProductsUseCase @Inject constructor(
      */
     // "ud" ↔ "ud", "uds" — "kg" ↔ "kg" — "l" ↔ "l"
     // Prevents dividing "2 ud" by "0.3 kg" which gives nonsensical pack counts
+    private fun dimensionsConflict(bulkUnit: String, sizeFormat: String): Boolean {
+        fun dimension(unit: String) = when (unit.lowercase().trimEnd('s')) {
+            "g", "kg" -> "mass"
+            "ml", "l" -> "volume"
+            else -> null
+        }
+        val a = dimension(bulkUnit)
+        val b = dimension(sizeFormat)
+        return a != null && b != null && a != b
+    }
+
     private fun unitsCompatible(bulkUnit: String, sizeFormat: String): Boolean {
         fun normalize(s: String) = s.lowercase().trimEnd('s') // "uds"→"ud", "kgs"→"kg"
         val a = normalize(bulkUnit)
