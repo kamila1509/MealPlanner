@@ -16,7 +16,7 @@
 - 📅 **Plan semanal de comidas** — asigna recetas a almuerzo/cena de cada día de la semana, navega entre semanas y rellena espacios vacíos automáticamente al azar.
 - 🛒 **Lista de la compra automática** — se genera consolidando los ingredientes de todas las recetas planificadas para la semana, agrupados por categoría de supermercado (verduras, frutas, carnes, lácteos, congelados, despensa, condimentos, bebidas).
 - 💰 **Comparador de precios Mercadona** — estima el coste de tu lista de la compra buscando los productos equivalentes en el catálogo de Mercadona, con alternativas sugeridas por producto.
-- 🤖 **Sugerencias de recetas con IA** — describe los ingredientes que tienes disponibles y tus preferencias, y recibe sugerencias de recetas generadas por OpenAI o Gemini, listas para guardar en tu recetario.
+- 🤖 **Sugerencias de recetas con IA** — describe los ingredientes que tienes disponibles y tus preferencias, y recibe sugerencias de recetas generadas por Gemini (vía Firebase AI Logic), listas para guardar en tu recetario.
 - 📥 **Importar recetas** — desde texto libre, imagen (foto de una receta) o archivo Excel, usando IA para extraer y estructurar los datos automáticamente.
 - 💾 **Backup y restauración** — exporta e importa toda tu base de datos (recetas, ingredientes, plan de comidas) para no perder tu información.
 - 🔐 **Inicio de sesión con Google** — autenticación vía Firebase Auth.
@@ -34,7 +34,7 @@
 | Concurrencia | Coroutines + Flow |
 | Red | Ktor Client |
 | Autenticación | Firebase Auth (Google Sign-In) |
-| IA | OpenAI / Gemini (sugerencia y extracción de recetas) |
+| IA | Gemini vía Firebase AI Logic, protegido con App Check (sin claves en el APK) |
 | Build | Gradle (AGP 9.2.1), Kotlin |
 
 - **Min SDK:** 24 · **Target/Compile SDK:** 36
@@ -53,12 +53,9 @@ app/src/main/java/com/kam666/mealplanner/
 ## Cómo correr el proyecto
 
 1. Clona el repo y ábrelo en Android Studio.
-2. Crea `local.properties` en la raíz (no se versiona) con tus claves:
-   ```properties
-   OPENAI_API_KEY=tu_clave_de_openai
-   GEMINI_API_KEY=tu_clave_de_gemini
-   USE_GEMINI=false
-   ```
+2. En la [consola de Firebase](https://console.firebase.google.com/) del proyecto:
+   - **Firebase AI Logic** → *Get started* → elige **Gemini Developer API** (plan Spark, sin facturación).
+   - **App Check** → registra la app Android con **Play Integrity**. En builds de debug, la app escribe un token en Logcat (etiqueta `DebugAppCheckProvider`); añádelo en *App Check → Manage debug tokens*.
 3. Sincroniza Gradle y ejecuta sobre un emulador o dispositivo con Android 7.0 (API 24) o superior.
 
 ```bash

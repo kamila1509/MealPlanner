@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -15,11 +13,6 @@ android {
     compileSdk {
         version = release(36) { minorApiLevel = 1 }
     }
-    val localProps = Properties().apply {
-        val f = rootProject.file("local.properties")
-        if (f.exists()) load(f.inputStream())
-    }
-
     defaultConfig {
         applicationId = "com.kam666.mealplanner"
         minSdk = 24
@@ -27,9 +20,6 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "OPENAI_API_KEY", "\"${localProps.getProperty("OPENAI_API_KEY", "")}\"")
-        buildConfigField("String", "GEMINI_API_KEY", "\"${localProps.getProperty("GEMINI_API_KEY", "")}\"")
-        buildConfigField("boolean", "USE_GEMINI", localProps.getProperty("USE_GEMINI", "false"))
     }
     buildTypes {
         release {
@@ -88,6 +78,9 @@ dependencies {
     // Firebase + Google Sign-In
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.play.services.auth)
 
     // Ktor + Coil (Mercadona API)
