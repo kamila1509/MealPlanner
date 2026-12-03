@@ -1,7 +1,9 @@
 package com.kam666.mealplanner.domain.usecase.backup
 
+import androidx.room.withTransaction
 import com.kam666.mealplanner.data.local.MealPlannerDatabase
 import com.kam666.mealplanner.data.local.entity.IngredientEntity
+import com.kam666.mealplanner.data.local.entity.MealPlanEntity
 import com.kam666.mealplanner.data.local.entity.RecipeEntity
 import com.kam666.mealplanner.data.local.entity.RecipeIngredientEntity
 import kotlinx.serialization.json.Json
@@ -12,9 +14,16 @@ class ImportBackupUseCase @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend operator fun invoke(jsonString: String): Int {
-        val backup = json.decodeFromString<BackupData>(jsonString)
+    suspend operator fun invoke(jsonString: String): Int =
+        restore(json.decodeFromString<BackupData>(jsonString))
+
+    suspend fun restore(backup: BackupData): Int {
         database.clearAllTables()
+        database.withTransaction { insertAll(backup) }
+        return backup.recipes.size
+    }
+
+    private suspend fun insertAll(backup: BackupData) {
         backup.recipes.forEach { r ->
             database.recipeDao().insert(
                 RecipeEntity(r.id, r.name, r.category, r.servings, r.imageUri, r.preparationTimeMinutes, r.preparationSteps)
@@ -30,6 +39,10 @@ class ImportBackupUseCase @Inject constructor(
                 RecipeIngredientEntity(l.recipeId, l.ingredientId, l.quantity)
             )
         }
-        return backup.recipes.size
+        backup.mealPlans.forEach { m ->
+            database.mealPlanDao().insert(
+                MealPlanEntity(m.id, m.date, m.recipeId, m.peopleCount, m.mealType)
+            )
+        }
     }
 }

@@ -19,6 +19,7 @@
 - 🤖 **Sugerencias de recetas con IA** — describe los ingredientes que tienes disponibles y tus preferencias, y recibe sugerencias de recetas generadas por Gemini (vía Firebase AI Logic), listas para guardar en tu recetario.
 - 📥 **Importar recetas** — desde texto libre, imagen (foto de una receta) o archivo Excel, usando IA para extraer y estructurar los datos automáticamente.
 - 💾 **Backup y restauración** — exporta e importa toda tu base de datos (recetas, ingredientes, plan de comidas) para no perder tu información.
+- ☁️ **Sincronización en la nube** — al iniciar sesión, tus datos se guardan en Firestore y se sincronizan entre tus dispositivos.
 - 🔐 **Inicio de sesión con Google** — autenticación vía Firebase Auth.
 - 🌍 **Multi-idioma** — español e inglés.
 - 🎨 **Diseño Material 3** — interfaz moderna con tema claro/oscuro y paleta personalizada.
@@ -29,7 +30,7 @@
 |---|---|
 | UI | Jetpack Compose, Material 3, Navigation Compose |
 | Arquitectura | Clean Architecture (`data` / `domain` / `presentation`) |
-| Persistencia | Room |
+| Persistencia | Room (local) + Firestore (sincronización por usuario) |
 | Inyección de dependencias | Hilt |
 | Concurrencia | Coroutines + Flow |
 | Red | Ktor Client |
@@ -55,6 +56,7 @@ app/src/main/java/com/kam666/mealplanner/
 1. Clona el repo y ábrelo en Android Studio.
 2. En la [consola de Firebase](https://console.firebase.google.com/) del proyecto:
    - **Firebase AI Logic** → *Get started* → elige **Gemini Developer API** (plan Spark, sin facturación).
+   - **Firestore Database** → *Create database* (modo producción). Las reglas están en `firestore.rules`; publícalas con `firebase deploy --only firestore:rules` o pegándolas en la pestaña *Rules*.
    - **App Check** → registra la app Android con **Play Integrity**. En builds de debug, la app escribe un token en Logcat (etiqueta `DebugAppCheckProvider`); añádelo en *App Check → Manage debug tokens*.
 3. Sincroniza Gradle y ejecuta sobre un emulador o dispositivo con Android 7.0 (API 24) o superior.
 

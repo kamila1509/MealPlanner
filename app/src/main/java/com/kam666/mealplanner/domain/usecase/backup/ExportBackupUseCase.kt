@@ -1,6 +1,7 @@
 package com.kam666.mealplanner.domain.usecase.backup
 
 import com.kam666.mealplanner.data.local.dao.IngredientDao
+import com.kam666.mealplanner.data.local.dao.MealPlanDao
 import com.kam666.mealplanner.data.local.dao.RecipeDao
 import com.kam666.mealplanner.data.local.dao.RecipeIngredientDao
 import kotlinx.serialization.Serializable
@@ -10,11 +11,25 @@ import javax.inject.Inject
 
 @Serializable
 data class BackupData(
-    val version: Int = 1,
+    val version: Int = 2,
     val exportDate: String,
     val recipes: List<RecipeBackup>,
     val ingredients: List<IngredientBackup>,
-    val recipeIngredients: List<RecipeIngredientBackup>
+    val recipeIngredients: List<RecipeIngredientBackup>,
+    // Added in version 2; older backups decode with an empty list.
+    val mealPlans: List<MealPlanBackup> = emptyList()
+) {
+    val isEmpty: Boolean
+        get() = recipes.isEmpty() && ingredients.isEmpty() && mealPlans.isEmpty()
+}
+
+@Serializable
+data class MealPlanBackup(
+    val id: Long,
+    val date: Long,
+    val recipeId: Long,
+    val peopleCount: Int,
+    val mealType: String
 )
 
 @Serializable
@@ -46,9 +61,12 @@ data class RecipeIngredientBackup(
 class ExportBackupUseCase @Inject constructor(
     private val recipeDao: RecipeDao,
     private val ingredientDao: IngredientDao,
-    private val recipeIngredientDao: RecipeIngredientDao
+    private val recipeIngredientDao: RecipeIngredientDao,
+    private val mealPlanDao: MealPlanDao
 ) {
-    suspend operator fun invoke(): String {
+    suspend operator fun invoke(): String = Json.encodeToString(buildBackup())
+
+    suspend fun buildBackup(): BackupData {
         val recipes = recipeDao.getAllOnce().map { e ->
             RecipeBackup(e.id, e.name, e.category, e.servings, e.imageUri, e.preparationTimeMinutes, e.preparationSteps)
         }
@@ -58,8 +76,16 @@ class ExportBackupUseCase @Inject constructor(
         val links = recipeIngredientDao.getAllOnce().map { e ->
             RecipeIngredientBackup(e.recipeId, e.ingredientId, e.quantity)
         }
+        val mealPlans = mealPlanDao.getAllOnce().map { e ->
+            MealPlanBackup(e.id, e.date, e.recipeId, e.peopleCount, e.mealType)
+        }
         val today = java.time.LocalDate.now().toString()
-        val backup = BackupData(recipes = recipes, ingredients = ingredients, recipeIngredients = links, exportDate = today)
-        return Json.encodeToString(backup)
+        return BackupData(
+            recipes = recipes,
+            ingredients = ingredients,
+            recipeIngredients = links,
+            mealPlans = mealPlans,
+            exportDate = today
+        )
     }
 }
