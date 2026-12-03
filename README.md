@@ -65,6 +65,40 @@ app/src/main/java/com/kam666/mealplanner/
 ./gradlew test
 ```
 
+## Publicar una versión (APK descargable)
+
+Cada etiqueta `v*` lanza el workflow `Release APK`, que compila un APK firmado y lo publica en GitHub Releases. El enlace fijo a la última versión es:
+
+```
+https://github.com/kamila1509/MealPlanner/releases/latest/download/MealPlanner.apk
+```
+
+**Una sola vez:**
+
+1. Crea un keystore de release (guárdalo bien: sin él no podrás publicar actualizaciones que se instalen encima de la anterior):
+   ```bash
+   keytool -genkeypair -v -keystore mealplanner-release.jks -alias mealplanner \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. En GitHub → *Settings → Secrets and variables → Actions*, añade:
+   - `SIGNING_KEYSTORE_BASE64`: salida de `base64 -i mealplanner-release.jks`
+   - `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` (`mealplanner`), `SIGNING_KEY_PASSWORD`
+3. Registra la huella SHA-1 del keystore en Firebase (*Configuración del proyecto → Tu app Android → Añadir huella digital*), o el inicio de sesión con Google fallará en el APK de release:
+   ```bash
+   keytool -list -v -keystore mealplanner-release.jks -alias mealplanner
+   ```
+   Después vuelve a descargar `google-services.json` y súbelo al repo.
+
+**Cada versión:**
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Para firmar en local, crea `keystore.properties` en la raíz (no se versiona) con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
+
+> Quien instale el APK tendrá que permitir "instalar apps de origen desconocido" en Android.
+
 ## Backend complementario
 
-El proyecto cuenta con un backend en Node.js/TypeScript (`mealplanner-api`) que centraliza la llamada a IA y persiste recetas/plan semanal por usuario en Azure Cosmos DB, autenticado con Firebase ID tokens. Repo separado — integración con el cliente Android en curso.
+No hay servidor propio: la app usa directamente servicios de Firebase en el plan gratuito Spark (Auth, Firestore y AI Logic con Gemini). El antiguo backend `mealplanner-api` con Azure Cosmos DB se descartó por coste.
