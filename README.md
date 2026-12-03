@@ -16,9 +16,10 @@
 - 📅 **Plan semanal de comidas** — asigna recetas a almuerzo/cena de cada día de la semana, navega entre semanas y rellena espacios vacíos automáticamente al azar.
 - 🛒 **Lista de la compra automática** — se genera consolidando los ingredientes de todas las recetas planificadas para la semana, agrupados por categoría de supermercado (verduras, frutas, carnes, lácteos, congelados, despensa, condimentos, bebidas).
 - 💰 **Comparador de precios Mercadona** — estima el coste de tu lista de la compra buscando los productos equivalentes en el catálogo de Mercadona, con alternativas sugeridas por producto.
-- 🤖 **Sugerencias de recetas con IA** — describe los ingredientes que tienes disponibles y tus preferencias, y recibe sugerencias de recetas generadas por OpenAI o Gemini, listas para guardar en tu recetario.
+- 🤖 **Sugerencias de recetas con IA** — describe los ingredientes que tienes disponibles y tus preferencias, y recibe sugerencias de recetas generadas por Gemini (vía Firebase AI Logic), listas para guardar en tu recetario.
 - 📥 **Importar recetas** — desde texto libre, imagen (foto de una receta) o archivo Excel, usando IA para extraer y estructurar los datos automáticamente.
 - 💾 **Backup y restauración** — exporta e importa toda tu base de datos (recetas, ingredientes, plan de comidas) para no perder tu información.
+- ☁️ **Sincronización en la nube** — al iniciar sesión, tus datos se guardan en Firestore y se sincronizan entre tus dispositivos.
 - 🔐 **Inicio de sesión con Google** — autenticación vía Firebase Auth.
 - 🌍 **Multi-idioma** — español e inglés.
 - 🎨 **Diseño Material 3** — interfaz moderna con tema claro/oscuro y paleta personalizada.
@@ -29,12 +30,12 @@
 |---|---|
 | UI | Jetpack Compose, Material 3, Navigation Compose |
 | Arquitectura | Clean Architecture (`data` / `domain` / `presentation`) |
-| Persistencia | Room |
+| Persistencia | Room (local) + Firestore (sincronización por usuario) |
 | Inyección de dependencias | Hilt |
 | Concurrencia | Coroutines + Flow |
 | Red | Ktor Client |
 | Autenticación | Firebase Auth (Google Sign-In) |
-| IA | OpenAI / Gemini (sugerencia y extracción de recetas) |
+| IA | Gemini vía Firebase AI Logic, protegido con App Check (sin claves en el APK) |
 | Build | Gradle (AGP 9.2.1), Kotlin |
 
 - **Min SDK:** 24 · **Target/Compile SDK:** 36
@@ -53,12 +54,10 @@ app/src/main/java/com/kam666/mealplanner/
 ## Cómo correr el proyecto
 
 1. Clona el repo y ábrelo en Android Studio.
-2. Crea `local.properties` en la raíz (no se versiona) con tus claves:
-   ```properties
-   OPENAI_API_KEY=tu_clave_de_openai
-   GEMINI_API_KEY=tu_clave_de_gemini
-   USE_GEMINI=false
-   ```
+2. En la [consola de Firebase](https://console.firebase.google.com/) del proyecto:
+   - **Firebase AI Logic** → *Get started* → elige **Gemini Developer API** (plan Spark, sin facturación).
+   - **Firestore Database** → *Create database* (modo producción). Las reglas están en `firestore.rules`; publícalas con `firebase deploy --only firestore:rules` o pegándolas en la pestaña *Rules*.
+   - **App Check** → registra la app Android con **Play Integrity**. En builds de debug, la app escribe un token en Logcat (etiqueta `DebugAppCheckProvider`); añádelo en *App Check → Manage debug tokens*.
 3. Sincroniza Gradle y ejecuta sobre un emulador o dispositivo con Android 7.0 (API 24) o superior.
 
 ```bash
@@ -66,6 +65,40 @@ app/src/main/java/com/kam666/mealplanner/
 ./gradlew test
 ```
 
+## Publicar una versión (APK descargable)
+
+Cada etiqueta `v*` lanza el workflow `Release APK`, que compila un APK firmado y lo publica en GitHub Releases. El enlace fijo a la última versión es:
+
+```
+https://github.com/kamila1509/MealPlanner/releases/latest/download/MealPlanner.apk
+```
+
+**Una sola vez:**
+
+1. Crea un keystore de release (guárdalo bien: sin él no podrás publicar actualizaciones que se instalen encima de la anterior):
+   ```bash
+   keytool -genkeypair -v -keystore mealplanner-release.jks -alias mealplanner \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. En GitHub → *Settings → Secrets and variables → Actions*, añade:
+   - `SIGNING_KEYSTORE_BASE64`: salida de `base64 -i mealplanner-release.jks`
+   - `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` (`mealplanner`), `SIGNING_KEY_PASSWORD`
+3. Registra la huella SHA-1 del keystore en Firebase (*Configuración del proyecto → Tu app Android → Añadir huella digital*), o el inicio de sesión con Google fallará en el APK de release:
+   ```bash
+   keytool -list -v -keystore mealplanner-release.jks -alias mealplanner
+   ```
+   Después vuelve a descargar `google-services.json` y súbelo al repo.
+
+**Cada versión:**
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Para firmar en local, crea `keystore.properties` en la raíz (no se versiona) con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
+
+> Quien instale el APK tendrá que permitir "instalar apps de origen desconocido" en Android.
+
 ## Backend complementario
 
-El proyecto cuenta con un backend en Node.js/TypeScript (`mealplanner-api`) que centraliza la llamada a IA y persiste recetas/plan semanal por usuario en Azure Cosmos DB, autenticado con Firebase ID tokens. Repo separado — integración con el cliente Android en curso.
+No hay servidor propio: la app usa directamente servicios de Firebase en el plan gratuito Spark (Auth, Firestore y AI Logic con Gemini). El antiguo backend `mealplanner-api` con Azure Cosmos DB se descartó por coste.

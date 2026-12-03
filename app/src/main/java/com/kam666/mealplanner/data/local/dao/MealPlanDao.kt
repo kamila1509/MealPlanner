@@ -9,6 +9,9 @@ interface MealPlanDao {
     @Query("SELECT * FROM meal_plans WHERE date >= :startEpoch AND date <= :endEpoch")
     fun getForDateRange(startEpoch: Long, endEpoch: Long): Flow<List<MealPlanEntity>>
 
+    @Query("SELECT * FROM meal_plans")
+    suspend fun getAllOnce(): List<MealPlanEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: MealPlanEntity): Long
 

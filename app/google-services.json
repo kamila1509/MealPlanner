@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "869327837461-doannfjag0kmau1kjm2lrkpj5cm5sodi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kam666.mealplanner",
+            "certificate_hash": "96060e3cde45b10b080e9c116527a9ceca9673fa"
+          }
+        },
+        {
           "client_id": "869327837461-im1m566v9rmtsl98k4p9fffpklv5eab7.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
