@@ -51,5 +51,5 @@ Single-module Android app (`:app`). Package: `com.kam666.mealplanner`. See READM
 ### CI and releases
 
 - `.github/workflows/android-build.yml` builds debug and unsigned release APKs and runs unit tests on every PR. No Android SDK is available in Claude's cloud sessions, so this workflow is how builds are verified there.
-- `.github/workflows/release.yml` publishes a signed `MealPlanner.apk` to GitHub Releases when a `v*` tag is pushed. Signing comes from repository secrets (see README).
+- `.github/workflows/release.yml` publishes a signed `MealPlanner.apk` to GitHub Releases on every push to `main` (auto-bumping the minor version from the latest `v*` tag) or when a `v*` tag is pushed by hand. Signing comes from repository secrets (see README).
 - Release optimization (R8) is disabled (`optimization { enable = false }`); enabling it needs keep rules for Hilt, Room, serialization, Ktor and pdfbox, and a device test.

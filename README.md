@@ -67,7 +67,7 @@ app/src/main/java/com/kam666/mealplanner/
 
 ## Publicar una versión (APK descargable)
 
-Cada etiqueta `v*` lanza el workflow `Release APK`, que compila un APK firmado y lo publica en GitHub Releases. El enlace fijo a la última versión es:
+Cada vez que se fusiona un PR en `main`, el workflow `Release APK` sube la versión *minor* (v1.0.0 → v1.1.0 → v1.2.0…), compila un APK firmado y lo publica en GitHub Releases. Los cambios que solo tocan archivos `.md` no publican versión. El enlace fijo a la última versión es:
 
 ```
 https://github.com/kamila1509/MealPlanner/releases/latest/download/MealPlanner.apk
@@ -89,10 +89,10 @@ https://github.com/kamila1509/MealPlanner/releases/latest/download/MealPlanner.a
    ```
    Después vuelve a descargar `google-services.json` y súbelo al repo.
 
-**Cada versión:**
+**Cambio de versión mayor (opcional):** crea la etiqueta a mano y las siguientes continúan desde ahí:
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v2.0.0 && git push origin v2.0.0
 ```
 
 Para firmar en local, crea `keystore.properties` en la raíz (no se versiona) con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
